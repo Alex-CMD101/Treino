@@ -269,6 +269,14 @@ th{color:var(--mute);font-weight:500;font-size:14px}td:first-child,th:first-chil
 .gtop{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;color:var(--mute);font-size:14px;gap:8px}
 #gBad{background:var(--bad);color:#fff;min-height:42px;font-size:14px;font-weight:700}
 #gCancel{min-height:42px;font-size:14px;border:1px solid var(--line)}
+#gMus{min-height:42px;min-width:48px;font-size:20px;border:1px solid var(--line);border-radius:12px}
+#gMus[aria-pressed=true]{background:var(--acc);color:#fff;border-color:var(--acc)}
+#gMusBox{position:fixed;inset:0;z-index:19;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;justify-content:center}
+#gMusBox .mbox{background:var(--panel,#1b2330);width:100%;max-width:520px;border-radius:20px 20px 0 0;padding:18px 18px 24px;display:flex;flex-direction:column;gap:10px}
+#gMusBox h2{margin:0 0 4px}#gMusBox .msrc{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#gMusBox .msrc button{min-height:52px;font-size:15px;border:1px solid var(--line);border-radius:12px}
+#gMusBox .msrc button[aria-pressed=true]{background:var(--acc);color:#fff;border-color:var(--acc)}
+#gMusOff{min-height:48px;border:1px solid var(--line);border-radius:12px}
 .gmain{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:8px 18px}
 #gEx{font-size:clamp(24px,7vw,34px);font-weight:800;line-height:1.1}
 #gSet{color:var(--mute);margin-top:6px;font-size:17px}
@@ -313,13 +321,13 @@ th{color:var(--mute);font-weight:500;font-size:14px}td:first-child,th:first-chil
 
 <section id="gym" class="hide">
   <svg id="gGhost" viewBox="0 0 360 180" aria-hidden="true"><g id="ghProps"></g><g id="ghFig"></g></svg><div id="gPulse"></div>
-  <div class="gtop"><button id="gCancel">Cancelar</button><span id="gProg">1/12</span><span id="gClock">0:00</span><button id="gBad">Sinto-me mal</button></div>
+  <div class="gtop"><button id="gCancel">Cancelar</button><span id="gProg">1/12</span><button id="gMus" aria-pressed="false" aria-label="Música">♪</button><span id="gClock">0:00</span><button id="gBad">Sinto-me mal</button></div>
   <div class="gmain">
     <div id="gEx"></div><div id="gSet"></div><div class="dots" id="gDots"></div>
     <div class="gwrap"><svg viewBox="0 0 100 100"><circle id="gRingBg" cx="50" cy="50" r="46" fill="none" stroke-width="3"/><circle id="gRing" cx="50" cy="50" r="46" fill="none" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="289" stroke-dashoffset="289"/></svg>
       <div id="gBig"></div><div id="gSub"></div></div>
     <div class="step hide" id="gStep"><button id="gMinus" aria-label="Menos uma">−</button><output id="gReps">0</output><button id="gPlus" aria-label="Mais uma">+</button></div>
-    <div class="kg hide" id="gKgBox"><label for="gKg" style="margin:0">Peso (kg)</label><input id="gKg" type="number" step="0.5" min="0"></div>
+    <div class="kg hide" id="gKgBox"><label for="gKg" id="gKgLbl" style="margin:0">Peso (kg)</label><input id="gKg" type="number" step="0.5" min="0"></div>
     <div id="gTip"></div>
   </div>
   <div class="gpl"><span>Progresso do treino</span><span id="gNext"></span></div>
@@ -327,6 +335,11 @@ th{color:var(--mute);font-weight:500;font-size:14px}td:first-child,th:first-chil
   <div class="gctl"><button id="gMain">Começar</button><button id="gPrev">◀ Anterior</button><button id="gAdd">+15 s</button><button id="gSkip">Saltar ▶</button></div>
 </section>
 
+<div id="gMusBox" class="hide" role="dialog" aria-labelledby="gMusT">
+  <div class="mbox"><h2 id="gMusT">Música</h2>
+    <div class="msrc"><button data-src="phonk">Phonk</button><button data-src="song">Música com ritmo</button><button data-src="beat">Batida simples</button><button data-src="files">As minhas músicas</button></div>
+    <label for="gMusVol">Volume</label><input id="gMusVol" type="range" min="0" max="100" value="60">
+    <button id="gMusOff">Desligar música</button><button id="gMusClose" class="go">Fechar</button></div></div>
 <div id="bad" class="hide" role="alertdialog" aria-labelledby="badT">
   <h2 id="badT">Para. Senta-te ou deita-te.</h2>
   <ul>
@@ -376,6 +389,7 @@ function release(){try{wake&&wake.release()}catch(e){}wake=null}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&(R||G))keepAwake()});
 
 const M={on:false,src:'song',vol:.6,bpm:165,duck:1,timer:null,next:0,step:0,files:[],idx:0,el:new Audio()};
+M.el.addEventListener('stalled',()=>{if(M.on&&M.src==='files'){try{M.el.load();M.el.play().catch(()=>{})}catch(e){}}});
 M.el.addEventListener('ended',()=>{if(M.files.length){M.idx=(M.idx+1)%M.files.length;playFile()}});
 function mVol(){const v=M.vol*M.duck;if(master)master.gain.setTargetAtTime(v*.5,ac.currentTime,.08);M.el.volume=Math.min(1,v)}
 function duck(on){M.duck=on?.25:1;mVol()}
@@ -434,7 +448,7 @@ function phonkStep(t,step,spb){const bar=Math.floor(step/8),s=step%8,beat=s%2===
   if(sec.n==='Drop'||sec.n==='Final'){if(s===0)k808(t,30+sh,spb*2.8,.5*fade);if(s===3)k808(t,30+sh,spb*1.5,.45*fade);if(s===5)k808(t,30+sh+(bar%2?3:-2),spb*2.5,.45*fade)}
   if(sec.n==='Ponte'&&s===0)k808(t,30+sh,spb*7.5,.4);
   if(sec.n==='Ponte'&&sec.pos>=sec.len-1&&!beat)snare(t,.15+.2*(s/8))}
-function sched(){while(M.next<ac.currentTime+.15){const t=M.next,s=M.step%16,spb=60/M.bpm/2;
+function sched(){if(!ac)return;if(M.next<ac.currentTime-.05){M.next=ac.currentTime+.05}M.beat=Date.now();while(M.next<ac.currentTime+.3){const t=M.next,s=M.step%16,spb=60/M.bpm/2;
   if(M.src==='song'){songStep(t,M.step,spb)}else if(M.src==='phonk'){phonkStep(t,M.step,spb)}else{
   if(s%2===0){const o=ac.createOscillator(),g=ac.createGain();o.frequency.setValueAtTime(140,t);o.frequency.exponentialRampToValueAtTime(45,t+.12);g.gain.setValueAtTime(1,t);g.gain.exponentialRampToValueAtTime(.001,t+.25);o.connect(g).connect(master);o.start(t);o.stop(t+.26)}
   if(s%2===1)hat(t,.25);
@@ -442,16 +456,27 @@ function sched(){while(M.next<ac.currentTime+.15){const t=M.next,s=M.step%16,spb
   if(M.step%2===0&&typeof pulse==='function'){const dl=Math.max(0,(t-ac.currentTime)*1000);setTimeout(()=>{pulse();gPulse()},dl)}
   M.next+=spb;M.step++}}
 function playFile(){if(!M.files.length)return;try{URL.revokeObjectURL(M.el.src)}catch(e){}M.el.src=URL.createObjectURL(M.files[M.idx]);mVol();M.el.play().catch(()=>{});$('mInfo').textContent='♪ '+M.files[M.idx].name}
-function musicStart(){if(!audio())return;M.on=true;$('mPlay').setAttribute('aria-pressed','true');mVol();
-  if(M.src!=='files'){M.next=ac.currentTime+.05;M.step=0;clearInterval(M.timer);M.timer=setInterval(sched,40)}
+function musicStart(){if(!audio())return;M.on=true;$('mPlay').setAttribute('aria-pressed','true');mVol();setTimeout(()=>{if(typeof gMusUI==='function')gMusUI()},0);
+  if(M.src!=='files'){M.next=ac.currentTime+.05;M.step=0;clearInterval(M.timer);M.timer=setInterval(sched,50)}
   else{if(!M.files.length){$('mFiles').click();M.on=false;$('mPlay').setAttribute('aria-pressed','false');return}playFile()}}
-function musicStop(){M.on=false;$('mPlay').setAttribute('aria-pressed','false');clearInterval(M.timer);M.el.pause()}
-function musicToggle(){M.on?musicStop():musicStart()}
+function musicStop(){M.on=false;$('mPlay').setAttribute('aria-pressed','false');clearInterval(M.timer);M.el.pause();if(typeof gMusUI==='function')gMusUI()}
+function musicToggle(){M.on?musicStop():musicStart();gMusUI()}
+/* vigia da música: se o telemóvel suspender ou estragar o áudio, volta a pô-lo a funcionar */
+let mLast=-1,mStuck=0;
+function audioRebuild(){const st=M.step;clearInterval(M.timer);try{ac&&ac.close()}catch(e){}ac=null;master=null;NB=null;if(!audio())return;mVol();
+  M.next=ac.currentTime+.1;M.step=st-(st%8)+8;M.timer=setInterval(sched,50);mLast=-1;mStuck=0}
+setInterval(()=>{if(!M.on||M.src==='files'){mLast=-1;mStuck=0;return}if(!ac){audioRebuild();return}
+  if(ac.state!=='running'){try{ac.resume()}catch(e){}}
+  const t=ac.currentTime;mStuck=(t===mLast)?mStuck+1:0;mLast=t;
+  if(mStuck>=2||ac.state==='closed'){audioRebuild();return}
+  // renova o áudio a cada ~20 min, de preferência num descanso, para não acumular falhas
+  if(t>1200&&(!G||G.phase==='rest'||t>1500))audioRebuild()},2000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&M.on&&ac){try{ac.resume()}catch(e){}}});
 $('mPlay').onclick=musicToggle;$('rMus').onclick=musicToggle;
 const pref=store.get('m_pref',{run:'song',gym:'phonk'});let tabNow='run';
 $('mSrc').onchange=e=>{const was=M.on;musicStop();M.src=e.target.value;pref[tabNow]=M.src;store.set('m_pref',pref);const gen=M.src!=='files';$('mBpm').classList.toggle('hide',!gen);
   $('mInfo').innerHTML=gen?'Ritmo: <b id="bpmTxt">'+M.bpm+'</b> BPM'+(M.src==='song'||M.src==='phonk'?' · <span id="secTxt">pronta</span>':''):(M.files.length?M.files.length+' músicas escolhidas':'Toca em ♪ Música para escolher ficheiros');if(was)musicStart()};
-$('mFiles').onchange=e=>{M.files=[...e.target.files];M.idx=0;if(M.files.length){$('mInfo').textContent=M.files.length+' músicas escolhidas';musicStart()}};
+$('mFiles').onchange=e=>{M.files=[...e.target.files];M.idx=0;if(M.files.length){$('mInfo').textContent=M.files.length+' músicas escolhidas';musicStart();gMusUI()}};
 $('mVol').oninput=e=>{M.vol=e.target.value/100;mVol()};
 $('mBpm').oninput=e=>{M.bpm=+e.target.value;const b=$('bpmTxt');if(b)b.textContent=M.bpm};
 
@@ -634,7 +659,7 @@ const PLANS={
   {n:'Puxada / face pull na roldana',s:3,r:15,kg:10,rest:60,tip:'No face pull, acaba com as mãos ao lado das orelhas.'},
   {n:'Remada no aparelho (palmas para cima)',s:3,r:15,rest:60,tip:'Cotovelos junto ao corpo, pausa encostado.'},
   {n:'Press de ombros sentado, pegada neutra',s:3,r:12,kg:4,uni:'braço',rest:90,tip:'Palmas viradas uma para a outra, cotovelos um pouco à frente.'},
-  {n:'Tríceps na roldana + curl de bíceps',type:'pair',a:'Tríceps',b:'Curl',s:3,r:15,kg:6,rest:75,tip:'Superset: um a seguir ao outro, sem descanso entre eles.'},
+  {n:'Tríceps na roldana + curl de bíceps',type:'pair',a:'Tríceps',b:'Curl',s:3,r:15,kg:6,kgA:10,kgB:8,rest:75,tip:'Superset: um a seguir ao outro, sem descanso entre eles.'},
   {n:'Gémeos a uma perna',s:3,r:20,kg:10,uni:'perna',rest:60,tip:'Pausa de 1 segundo em cima e em baixo.'},
   {n:'Máquina de abdominais',s:3,r:15,rest:60,tip:'Lento, com 1 segundo de pausa.'},
   {n:'Hollow hold',type:'time',s:3,t:40,rest:60,tip:'Lombar sempre colada ao chão.'},
@@ -645,7 +670,9 @@ const gcfg=store.get('gym_cfg',null);if(gcfg){$('gVoice').checked=gcfg.v;$('gBre
 function exDesc(e){return e.type==='time'?e.s+' × '+e.t+' s':e.type==='max'?'1 minuto':e.type==='neg'?e.s+' × '+e.r+' negativas':e.s+' × '+e.r+(e.uni?' por '+e.uni:'')}
 function gRender(){const P=PLANS[plan];$('gTitle').textContent='Treino '+plan;$('pkA').setAttribute('aria-pressed',plan==='A');$('pkB').setAttribute('aria-pressed',plan==='B');
   $('gList').innerHTML=P.map(e=>'<li><span>'+esc(e.n)+'</span><span>'+esc(exDesc(e))+(kgOf(e)?' · '+kgOf(e)+'\u00a0kg':'')+'</span></li>').join('')}
-function kgOf(e){const k=plan+'|'+e.n;return kgs[k]!==undefined?kgs[k]:(e.kg||'')}
+function kgOf(e){if(e.type==='pair'){const a=kgP(e,'a'),b=kgP(e,'b');return a||b?(a||'?')+'/'+(b||'?'):''}const k=plan+'|'+e.n;return kgs[k]!==undefined?kgs[k]:(e.kg||'')}
+function kgP(e,x){const k=plan+'|'+e.n+'|'+x;return kgs[k]!==undefined?kgs[k]:(e['kg'+x.toUpperCase()]||e.kg||'')}
+function kgField(e,x){const pr=e.type==='pair';$('gKg').value=pr?kgP(e,x||'a'):kgOf(e);$('gKgLbl').textContent=pr?'Peso '+(x==='b'?e.b:e.a)+' (kg)':'Peso (kg)'}
 $('pkA').onclick=()=>{plan='A';gRender();if(typeof nextFig==='function')nextFig()};$('pkB').onclick=()=>{plan='B';gRender();if(typeof nextFig==='function')nextFig()};
 
 function show(id,on){$(id).classList.toggle('hide',!on)}
@@ -661,13 +688,13 @@ function gStart(){
   clearInterval(gPulseInt);gPulseInt=setInterval(()=>{if(!(M.on&&M.src!=='files'))gPulse()},60000/M.bpm);
   clearInterval(gTick);gTick=setInterval(gUpdate,250);sayNow('Treino '+plan+'. '+G.P.length+' exercícios. Vamos a isso.');setTimeout(()=>intro(),2200)}
 function intro(){const e=cur();G.set=1;G.phase='ready';ghostFor(e.n);gBar();gDots();gRing(0);
-  $('gKg').value=kgOf(e);$('gProg').textContent=(G.i+1)+'/'+G.P.length;
+  kgField(e,'a');$('gProg').textContent=(G.i+1)+'/'+G.P.length;
   let txt='Vais agora fazer '+(e.type==='max'?'o desafio de flexões em um minuto':e.s+' séries de '+e.n.toLowerCase())+'.';
   if(e.uni)txt+=' Começa pelo lado direito. Depois o esquerdo, com as mesmas repetições.';
   if(e.type==='max'&&e.pre){G.phase='rest';G.restEnd=Date.now()+e.pre*1000;G.restTot=e.pre;G.afterRest='ready';ghostRest();sayNow(txt+' Primeiro, três minutos de descanso.');setUI({ex:e.n,set:'Descanso antes do desafio',big:'',sub:'',tip:e.tip,main:'Saltar descanso',mode:'rest'});return}
   sayNow(txt+' '+(e.type==='reps'||!e.type||e.type==='pair'?'Série 1. Começa.':'Quando estiveres pronto, carrega em começar.'));readyUI()}
 function readyUI(){const e=cur(),tgt=e.type==='time'||e.type==='max'?e.t+' s':e.type==='neg'?e.r+' neg.':e.r;
-  const go=!e.type||e.type==='reps'||e.type==='pair';G.phase=go?'work':'ready';G.setT0=Date.now();gDots();ghostFor(e.n);gRing((G.set-1)/e.s);
+  const go=!e.type||e.type==='reps'||e.type==='pair';G.phase=go?'work':'ready';if(e.type==='pair')kgField(e,'a');G.setT0=Date.now();gDots();ghostFor(e.n);gRing((G.set-1)/e.s);
   setUI({ex:e.n,set:'Série '+G.set+' de '+e.s+(e.uni?' · direito e depois esquerdo':''),big:go?tgt:'',sub:go?(e.type==='pair'?e.a+' e depois '+e.b:'repetições alvo'):(e.type==='neg'?e.r+' negativas, '+e.hold+' s a descer':e.t+' segundos'),tip:e.tip,main:go?'Terminei a série':'Começar',kg:e.kg!==undefined,mode:go?'work':''});
   if(go&&$('gBreath').checked&&G.set===1)say('Lembra-te: expira ao fazer força.')}
 function doTimed(){const e=cur(),dur=e.t;G.phase='timing';G.tEnd=Date.now()+(dur+3)*1000;G.tStart=Date.now()+3000;
@@ -686,11 +713,12 @@ function doNeg(){const e=cur(),it=[],per=(3+e.hold+3)*1000;G.phase='timing';G.ne
     for(let k=1;k<e.hold;k++)it.push([b+3000+k*1000,()=>say('Aguenta')]);
     it.push([b+3000+e.hold*1000,()=>{say('Larga');beep(1000,.12);setUI({sub:'Larga. Recupera.'})}])}
   it.push([e.r*per-1500,()=>{G.res[e.n].push(String(e.r));say('Série feita.');afterSet()}]);timeline(it)}
-function askReps(def){const e=cur();G.phase='reps';G.reps=def;G.pairA=null;$('gReps').textContent=def;
+function askReps(def){const e=cur();G.phase='reps';G.reps=def;G.pairA=null;$('gReps').textContent=def;if(e.type==='pair')kgField(e,'a');
   setUI({big:'',sub:e.type==='pair'?'Quantas fizeste de '+e.a+'?':'Quantas repetições fizeste?',main:'Guardar',step:true,kg:e.kg!==undefined,mode:''})}
 function saveReps(){const e=cur(),v=G.reps;
-  if(e.type==='pair'&&G.pairA===null){G.pairA=v;G.reps=e.r;$('gReps').textContent=e.r;setUI({sub:'E de '+e.b+'?',step:true,kg:true});return}
-  const kg=$('gKg').value;if(kg!==''){kgs[plan+'|'+e.n]=kg;store.set('gym_kg',kgs)}
+  const kg=$('gKg').value;
+  if(e.type==='pair'&&G.pairA===null){if(kg!==''){kgs[plan+'|'+e.n+'|a']=kg;store.set('gym_kg',kgs)}G.pairA=v;G.reps=e.r;$('gReps').textContent=e.r;kgField(e,'b');setUI({sub:'E de '+e.b+'?',step:true,kg:true});return}
+  if(kg!==''){kgs[plan+'|'+e.n+(e.type==='pair'?'|b':'')]=kg;store.set('gym_kg',kgs)}
   G.res[e.n].push(e.type==='pair'?G.pairA+'+'+v:String(v));afterSet()}
 function afterSet(){const e=cur();
   if(G.set<e.s){G.set++;rest(e.rest,'next set')}else if(G.i<G.P.length-1){G.i++;rest(e.rest,'next ex')}else finish()}
@@ -733,6 +761,15 @@ function finish(early){clearSeq();clearInterval(gTick);clearInterval(gPulseInt);
   $('gym').classList.add('hide');$('pGym').classList.add('hide');$('gSum').classList.remove('hide');gHist();G=null}
 function gHist(){const h=store.get('gym_hist',[]);if(h.length)$('gHist').innerHTML=h.map(r=>'<div class="hrow"><span>'+esc(r.d)+'</span><span>Treino '+esc(r.p)+'</span><span>'+esc(r.t)+'</span><span>'+esc(r.n)+' exercícios'+(r.bad?' ⚠':'')+'</span></div>').join('')}
 $('gStart').onclick=gStart;
+function gMusUI(){const b=$('gMus');if(b)b.setAttribute('aria-pressed',String(M.on));document.querySelectorAll('#gMusBox .msrc button').forEach(x=>x.setAttribute('aria-pressed',String(M.on&&x.dataset.src===M.src)));const v=$('gMusVol');if(v)v.value=Math.round(M.vol*100)}
+$('gMus').onclick=()=>{audio();gMusUI();show('gMusBox',true)};
+$('gMusClose').onclick=()=>show('gMusBox',false);
+$('gMusBox').onclick=e=>{if(e.target.id==='gMusBox')show('gMusBox',false)};
+$('gMusOff').onclick=()=>{musicStop();gMusUI()};
+$('gMusVol').oninput=e=>{M.vol=e.target.value/100;$('mVol').value=e.target.value;mVol()};
+document.querySelectorAll('#gMusBox .msrc button').forEach(b=>b.onclick=()=>{const src=b.dataset.src;audio();
+  if(M.src!==src){$('mSrc').value=src;$('mSrc').onchange({target:$('mSrc')})}
+  if(!M.on)musicStart();gMusUI();if(src==='files'&&!M.files.length)show('gMusBox',false)});
 $('gCopy').onclick=async()=>{const t=$('gTxt').value;let ok=false;try{await navigator.clipboard.writeText(t);ok=true}catch(e){}
   if(!ok){show('gTxt',true);$('gTxt').select();try{ok=document.execCommand('copy')}catch(e){}}
   $('gCopyMsg').textContent=ok?'Copiado. No Excel, cola na coluna do exercício.':'Seleciona o texto abaixo e copia.';show('gTxt',true)};

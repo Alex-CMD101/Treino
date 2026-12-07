@@ -1,6 +1,6 @@
 // Guarda a app no telemóvel para funcionar sem internet.
 // Para publicar uma versão nova, muda o número da versão abaixo.
-const CACHE = 'treino-v1';
+const CACHE = 'treino-v2';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
